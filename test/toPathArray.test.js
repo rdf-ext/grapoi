@@ -74,15 +74,25 @@ describe('toPathArray', () => {
     grapoiEqual(result, [ptr1, ptr2, ptr3, ptr4])
   })
 
+  it('should create a Path for each graph if a single term is given', () => {
+    const dataset = factory.dataset()
+    const ptr1 = new Path({ dataset, factory, term: ns.ex.start, graph: ns.ex.graph1 })
+    const ptr2 = new Path({ dataset, factory, term: ns.ex.start, graph: ns.ex.graph2 })
+
+    const result = toPathArray(ns.ex.start, { dataset, factory, graph: [ns.ex.graph1, ns.ex.graph2] })
+
+    grapoiEqual(result, [ptr1, ptr2])
+  })
+
   it('should throw an error if the value can\'t be converted', () => {
     throws(() => {
       toPathArray(/.*/, {})
-    })
+    }, /can't convert/)
   })
 
   it('should throw an error if a value can\'t be converted', () => {
     throws(() => {
       toPathArray([/.*/], {})
-    })
+    }, /can't convert/)
   })
 })

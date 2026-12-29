@@ -3,7 +3,7 @@ import Edge from '../../Edge.js'
 import Grapoi from '../../Grapoi.js'
 import Path from '../../Path.js'
 import PathList from '../../PathList.js'
-import factory from './factory.js'
+import defaultFactory from './factory.js'
 import * as ns from './namespaces.js'
 
 function createPathDataset (data, {
@@ -11,6 +11,7 @@ function createPathDataset (data, {
   end = 'object',
   term = ns.ex.start,
   graph,
+  factory = defaultFactory,
   predicates = [ns.ex.propertyA, ns.ex.propertyB],
   add = true,
   expect,
@@ -46,6 +47,7 @@ function createPathListDataset (data, {
   end = 'object',
   terms = [ns.ex.start1, ns.ex.start2],
   graphs = [null],
+  factory = defaultFactory,
   predicates = [ns.ex.propertyA, ns.ex.propertyB],
   add = true,
   expect,
