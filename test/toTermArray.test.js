@@ -60,12 +60,12 @@ describe('toTermArray', () => {
   it('should throw an error if the value can\'t be converted', () => {
     throws(() => {
       toTermArray(/.*/, { factory })
-    })
+    }, /can't convert/)
   })
 
   it('should throw an error if a value can\'t be converted', () => {
     throws(() => {
       toTermArray([/.*/], { factory })
-    })
+    }, /can't convert/)
   })
 })

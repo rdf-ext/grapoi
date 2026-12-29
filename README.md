@@ -115,3 +115,21 @@ for (const quad of dataset) {
   console.log(`${quad.subject.value} - ${quad.predicate.value} - ${quad.object.value}`)
 }
 ```
+
+### JavaScript values
+
+Where a term is expected, strings are converted to literals and `URL` objects to named nodes.
+
+Other values, like numbers, booleans, bigints and `Date` objects, are converted if the factory has the `literals` feature
+of [rdf-datatypes](https://github.com/rdf-ext/rdf-datatypes), which [rdf-ext](https://github.com/rdf-ext/rdf-ext)
+includes.
+Without this feature, these values are rejected.
+
+Only `null` and `undefined` are handled as if no term was given.
+
+```javascript
+person.addOut(ns.schema.age, 42) // "42"^^xsd:integer
+person.addOut(ns.schema.alive, false) // "false"^^xsd:boolean
+
+people.hasOut(ns.schema.age, 42) // matches the term "42"^^xsd:integer, not other terms with the same value
+```

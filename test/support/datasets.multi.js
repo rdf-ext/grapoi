@@ -4,6 +4,7 @@ import Path from '../../Path.js'
 import PathList from '../../PathList.js'
 import { createPathListDataset } from './createDataset.js'
 import factory from './factory.js'
+import literalsFactory from './literalsFactory.js'
 import * as ns from './namespaces.js'
 
 const links = [
@@ -23,6 +24,10 @@ terms.ends = [ns.ex.end1, ns.ex.end2]
 terms.items = [ns.ex.item1, ns.ex.item2]
 terms.starts = [ns.ex.start1, ns.ex.start2]
 terms.graphs = [ns.ex.graph1, ns.ex.graph2]
+
+terms.empty = factory.literal('')
+terms.false = factory.literal('false', ns.xsd.boolean)
+terms.zero = factory.literal('0', ns.xsd.integer)
 
 const triples = {}
 
@@ -72,6 +77,13 @@ triples.inPath = [
   [ns.ex.end1, ns.ex.propertyB, links[3]],
   [ns.ex.end2, ns.ex.propertyA, links[3]],
   [ns.ex.end2, ns.ex.propertyB, links[3]]
+]
+
+triples.inValue = [
+  [terms.false, ns.ex.propertyA, ns.ex.start1],
+  [terms.false, ns.ex.propertyB, ns.ex.start1],
+  [terms.false, ns.ex.propertyA, ns.ex.start2],
+  [terms.false, ns.ex.propertyB, ns.ex.start2]
 ]
 
 triples.list2 = [
@@ -127,6 +139,20 @@ triples.outBlankNode = [
   [ns.ex.start1, ns.ex.propertyB, links[0]],
   [ns.ex.start2, ns.ex.propertyA, links[0]],
   [ns.ex.start2, ns.ex.propertyB, links[0]]
+]
+
+triples.outEmptyString = [
+  [ns.ex.start1, ns.ex.propertyA, terms.empty],
+  [ns.ex.start1, ns.ex.propertyB, terms.empty],
+  [ns.ex.start2, ns.ex.propertyA, terms.empty],
+  [ns.ex.start2, ns.ex.propertyB, terms.empty]
+]
+
+triples.outValue = [
+  [ns.ex.start1, ns.ex.propertyA, terms.zero],
+  [ns.ex.start1, ns.ex.propertyB, terms.zero],
+  [ns.ex.start2, ns.ex.propertyA, terms.zero],
+  [ns.ex.start2, ns.ex.propertyB, terms.zero]
 ]
 
 triples.outPath = [
@@ -303,6 +329,16 @@ multi.addInPath = () => {
   return { ...others, edges, expectedGrapois, expectedPtrLists, grapoi, ptrList }
 }
 
+multi.addInValue = () => {
+  return createPathListDataset(triples.inValue, {
+    start: 'object',
+    end: 'subject',
+    add: false,
+    factory: literalsFactory,
+    subjects: false
+  })
+}
+
 multi.addList = () => {
   return createPathListDataset(triples.list4, {
     add: false,
@@ -330,11 +366,34 @@ multi.addListGraphs = () => {
   })
 }
 
+multi.addListValues = () => {
+  return createPathListDataset([
+    [ns.ex.start1, ns.ex.propertyA, links[0]],
+    [links[0], ns.rdf.first, terms.zero],
+    [links[0], ns.rdf.rest, links[1]],
+    [links[1], ns.rdf.first, terms.false],
+    [links[1], ns.rdf.rest, ns.rdf.nil]
+  ], {
+    add: false,
+    factory: literalsFactory,
+    items: [0, false],
+    predicates: [ns.ex.propertyA],
+    terms: [ns.ex.start1]
+  })
+}
+
 multi.addOut = () => {
   return createPathListDataset(triples.out, {
     add: false,
     expect: [0, 1, 2, 3, 4, 5, 6, 7],
     objects: terms.ends
+  })
+}
+
+multi.addOutEmptyString = () => {
+  return createPathListDataset(triples.outEmptyString, {
+    add: false,
+    objects: ''
   })
 }
 
@@ -415,6 +474,14 @@ multi.addOutPath = () => {
   return { ...others, edges, expectedGrapois, expectedPtrLists, grapoi, ptrList }
 }
 
+multi.addOutValue = () => {
+  return createPathListDataset(triples.outValue, {
+    add: false,
+    factory: literalsFactory,
+    objects: 0
+  })
+}
+
 multi.any = () => {
   return createPathListDataset([], { terms: [null] })
 }
@@ -466,6 +533,14 @@ multi.constructorPtrsVsTerms = () => {
   const terms = [ns.ex.deadEnd1, ns.ex.deadEnd2]
 
   return { ...others, terms }
+}
+
+multi.constructorValues = () => {
+  const { ...others } = createPathListDataset([], { factory: literalsFactory })
+
+  const expectedTerms = [terms.zero, terms.false]
+
+  return { ...others, expectedTerms, factory: literalsFactory, terms: [0, false] }
 }
 
 multi.default = () => {
@@ -521,6 +596,17 @@ multi.deleteOutObjects = () => {
     end: 'subject',
     expect: [8, 9],
     objects: terms.ends
+  })
+}
+
+multi.deleteOutValue = () => {
+  return createPathListDataset([
+    ...triples.outValue,
+    [ns.ex.start2, ns.ex.propertyA, ns.ex.end1]
+  ], {
+    expect: [4],
+    factory: literalsFactory,
+    objects: 0
   })
 }
 
@@ -666,6 +752,19 @@ multi.hasOutObjects = () => {
   })
 }
 
+multi.hasOutValue = () => {
+  return createPathListDataset([
+    ...triples.outValue,
+    [ns.ex.start2, ns.ex.propertyA, ns.ex.end1]
+  ], {
+    start: 'subject',
+    end: 'subject',
+    expect: [0, 1, 2, 3],
+    factory: literalsFactory,
+    objects: 0
+  })
+}
+
 multi.list = () => {
   const { dataset, edges, ...others } = createPathListDataset(triples.list2)
 
@@ -802,6 +901,22 @@ multi.replace = () => {
   })
 
   return { expectedGrapoi, expectedTerm, ...others }
+}
+
+multi.replaceValue = () => {
+  const { ...others } = createPathListDataset([
+    [ns.ex.start1, ns.ex.propertyA, ns.ex.end1]
+  ], {
+    factory: literalsFactory,
+    terms: [ns.ex.end1]
+  })
+
+  const expectedGrapoi = new Grapoi({
+    dataset: factory.dataset([factory.quad(ns.ex.start1, ns.ex.propertyA, terms.zero)]),
+    term: terms.zero
+  })
+
+  return { expectedGrapoi, replacement: 0, ...others }
 }
 
 multi.score = () => {

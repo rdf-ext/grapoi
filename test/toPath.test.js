@@ -76,7 +76,7 @@ describe('toPath', () => {
 
   it('should throw an error if the object can\'t be converted to a Path', () => {
     throws(() => {
-      toPath(/.*/)
-    })
+      toPath(/.*/, {})
+    }, /can't convert/)
   })
 })

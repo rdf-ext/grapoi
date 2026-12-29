@@ -2,6 +2,7 @@ import { strictEqual, throws } from 'assert'
 import { describe, it } from 'mocha'
 import toTerm from '../lib/toTerm.js'
 import factory from './support/factory.js'
+import literalsFactory from './support/literalsFactory.js'
 import * as ns from './support/namespaces.js'
 
 describe('toTerm', () => {
@@ -41,9 +42,60 @@ describe('toTerm', () => {
     strictEqual(toTerm({ term: null }, { factory }), null)
   })
 
+  it('should create a Literal if a JavaScript value is given and the factory supports literals', () => {
+    const values = [
+      [0, factory.literal('0', ns.xsd.integer)],
+      [1, factory.literal('1', ns.xsd.integer)],
+      [1.5, factory.literal('1.5E0', ns.xsd.double)],
+      [2n, factory.literal('2', ns.xsd.integer)],
+      [false, factory.literal('false', ns.xsd.boolean)],
+      [new Date(0), factory.literal('1970-01-01T00:00:00Z', ns.xsd.dateTime)]
+    ]
+
+    for (const [value, expected] of values) {
+      strictEqual(expected.equals(toTerm(value, { factory: literalsFactory })), true)
+    }
+  })
+
+  it('should not validate strings if the factory supports literals', () => {
+    const term = factory.literal('a\u0000')
+
+    strictEqual(term.equals(toTerm(term.value, { factory: literalsFactory })), true)
+  })
+
   it('should throw an error if the object can\'t be converted to a term', () => {
     throws(() => {
       toTerm(/.*/, { factory })
-    })
+    }, /can't convert/)
+  })
+
+  it('should throw an error if a JavaScript value is given and the factory doesn\'t support literals', () => {
+    throws(() => {
+      toTerm(1, { factory })
+    }, /can't convert/)
+  })
+
+  it('should throw an error if a JavaScript value is given without a factory', () => {
+    throws(() => {
+      toTerm(1, {})
+    }, /can't convert/)
+  })
+
+  it('should throw an error if the factory supports literals but can\'t convert the value', () => {
+    throws(() => {
+      toTerm({}, { factory: literalsFactory })
+    }, /can't convert/)
+
+    throws(() => {
+      toTerm(new Date('invalid'), { factory: literalsFactory })
+    }, /can't convert/)
+  })
+
+  it('should throw an error if an iterable is given, even if the factory could convert it', () => {
+    const factory = { literals: { fromValue: () => ns.ex.end } }
+
+    throws(() => {
+      toTerm([], { factory })
+    }, /can't convert/)
   })
 })

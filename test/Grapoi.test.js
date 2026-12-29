@@ -113,6 +113,44 @@ describe('Grapoi', () => {
     grapoiEqual(result, ptrList)
   })
 
+  it('should create a Path ptr for the given falsy value if the factory supports literals', () => {
+    const { dataset, expectedTerms, factory, terms } = datasets.constructorValues()
+
+    const grapoi = new Grapoi({ dataset, factory, term: terms[0] })
+
+    strictEqual(grapoi.ptrs.length, 1)
+    strictEqual(grapoi.ptrs[0].term.equals(expectedTerms[0]), true)
+  })
+
+  it('should create a Path ptr for each of the given values if the factory supports literals', () => {
+    const { dataset, expectedTerms, factory, terms } = datasets.constructorValues()
+
+    const grapoi = new Grapoi({ dataset, factory, terms })
+
+    strictEqual(grapoi.ptrs.length, terms.length)
+
+    for (let index = 0; index < terms.length; index++) {
+      strictEqual(grapoi.ptrs[index].term.equals(expectedTerms[index]), true)
+    }
+  })
+
+  it('should create a Path ptr with a Literal term if an empty string is given', () => {
+    const { dataset } = datasets.default()
+
+    const grapoi = new Grapoi({ dataset, factory, term: '' })
+
+    strictEqual(grapoi.ptrs.length, 1)
+    strictEqual(grapoi.ptrs[0].term.equals(factory.literal('')), true)
+  })
+
+  it('should throw an error if the given term can\'t be converted', () => {
+    const { dataset } = datasets.default()
+
+    throws(() => {
+      new Grapoi({ dataset, factory, term: 0 }) // eslint-disable-line no-new
+    }, /can't convert/)
+  })
+
   describe('.addIn', () => {
     it('should be a method', () => {
       const { grapoi } = datasets.default()
@@ -150,6 +188,30 @@ describe('Grapoi', () => {
       grapoi.addIn(predicates, subjects)
 
       datasetEqual(grapoi.dataset, expectedQuads)
+    })
+
+    it('should add quads for the given predicates and blank node if the subject is null', () => {
+      const { expectedQuads, grapoi, predicates } = datasets.addInNoSubject()
+
+      grapoi.addIn(predicates, null)
+
+      datasetEqual(grapoi.dataset, expectedQuads)
+    })
+
+    it('should add quads for the given falsy value if the factory supports literals', () => {
+      const { expectedQuads, grapoi, predicates, subjects } = datasets.addInValue()
+
+      grapoi.addIn(predicates, subjects)
+
+      datasetEqual(grapoi.dataset, expectedQuads)
+    })
+
+    it('should throw an error if the given subject can\'t be converted', () => {
+      const { grapoi, predicates } = datasets.addIn()
+
+      throws(() => {
+        grapoi.addIn(predicates, false)
+      }, /can't convert/)
     })
 
     it('should call the callback function with a grapoi object for the new path', () => {
@@ -210,6 +272,14 @@ describe('Grapoi', () => {
       datasetEqual(grapoi.dataset, expectedQuads)
     })
 
+    it('should add the given values to the list if the factory supports literals', () => {
+      const { expectedQuads, items, grapoi, predicates } = datasets.addListValues()
+
+      grapoi.addList(predicates, items)
+
+      datasetEqual(grapoi.dataset, expectedQuads)
+    })
+
     it('should throw an error if the ptr is an any ptr', () => {
       const { items, grapoi, predicates } = datasets.any()
 
@@ -256,6 +326,38 @@ describe('Grapoi', () => {
       grapoi.addOut(predicates, objects)
 
       datasetEqual(grapoi.dataset, expectedQuads)
+    })
+
+    it('should add quads for the given predicates and blank node if the object is null', () => {
+      const { expectedQuads, grapoi, predicates } = datasets.addOutNoObject()
+
+      grapoi.addOut(predicates, null)
+
+      datasetEqual(grapoi.dataset, expectedQuads)
+    })
+
+    it('should add quads for the given empty string', () => {
+      const { expectedQuads, objects, grapoi, predicates } = datasets.addOutEmptyString()
+
+      grapoi.addOut(predicates, objects)
+
+      datasetEqual(grapoi.dataset, expectedQuads)
+    })
+
+    it('should add quads for the given falsy value if the factory supports literals', () => {
+      const { expectedQuads, objects, grapoi, predicates } = datasets.addOutValue()
+
+      grapoi.addOut(predicates, objects)
+
+      datasetEqual(grapoi.dataset, expectedQuads)
+    })
+
+    it('should throw an error if the given object can\'t be converted', () => {
+      const { grapoi, predicates } = datasets.addOut()
+
+      throws(() => {
+        grapoi.addOut(predicates, 0)
+      }, /can't convert/)
     })
 
     it('should call the callback function with a path object for the new path', () => {
@@ -449,6 +551,14 @@ describe('Grapoi', () => {
 
       datasetEqual(dataset, expectedQuads)
     })
+
+    it('should delete the quads matching the given value if the factory supports literals', () => {
+      const { dataset, expectedQuads, objects, grapoi, predicates } = datasets.deleteOutValue()
+
+      grapoi.deleteOut(predicates, objects)
+
+      datasetEqual(dataset, expectedQuads)
+    })
   })
 
   describe('.execute', () => {
@@ -503,6 +613,14 @@ describe('Grapoi', () => {
 
       strictEqual(result instanceof Grapoi, true)
       notStrictEqual(result, grapoi)
+    })
+
+    it('should filter by the given value if the factory supports literals', () => {
+      const { expectedPtrList, objects, grapoi, predicates } = datasets.hasOutValue()
+
+      const result = grapoi.hasOut(predicates, objects)
+
+      grapoiEqual(result, expectedPtrList)
     })
   })
 
@@ -627,6 +745,16 @@ describe('Grapoi', () => {
       })
     })
 
+    it('should throw an error if the replacement is null', () => {
+      const { grapoi } = datasets.default()
+
+      throws(() => {
+        grapoi.replace(null)
+      }, {
+        message: 'replacement parameter is required'
+      })
+    })
+
     it('should return a new Grapoi object', () => {
       const { expectedTerm, grapoi } = datasets.replace()
 
@@ -652,6 +780,23 @@ describe('Grapoi', () => {
 
       grapoiEqual(result, expectedGrapoi)
       datasetEqual(result.dataset, expectedGrapoi.dataset)
+    })
+
+    it('should replace the given term with a falsy value if the factory supports literals', () => {
+      const { expectedGrapoi, grapoi, replacement } = datasets.replaceValue()
+
+      const result = grapoi.replace(replacement)
+
+      grapoiEqual(result, expectedGrapoi)
+      datasetEqual(result.dataset, expectedGrapoi.dataset)
+    })
+
+    it('should throw an error if the given replacement can\'t be converted', () => {
+      const { grapoi } = datasets.replace()
+
+      throws(() => {
+        grapoi.replace(0)
+      }, /can't convert/)
     })
   })
 

@@ -9,6 +9,13 @@ import Path from './Path.js'
 import PathList from './PathList.js'
 
 /**
+ * A term or a value that can be converted to a term.
+ * Strings are converted to literals and URL objects to named nodes.
+ * Numbers, bigints, booleans and Date objects require a factory with the literals feature of rdf-datatypes.
+ * @typedef {Grapoi|Term|string|URL|number|bigint|boolean|Date} TermLike
+ */
+
+/**
  * A graph pointer object
  * @extends PathList
  */
@@ -17,22 +24,20 @@ class Grapoi extends PathList {
    * Create a new instance
    * @param {DatasetCore} dataset Dataset for the pointers
    * @param {Environment} factory Factory for new quads
-   * @param {Path[]} ptrs Use existing pointers
-   * @param {Term} term Term for the pointers
-   * @param {Term[]} terms Terms for the pointers
-   * @param {Term} graph Graph for the pointers
-   * @param {Term[]} graphs Graphs for graph pointers
+   * @param {Path[]} [ptrs] Use existing pointers
+   * @param {TermLike} [term] Term for the pointers
+   * @param {TermLike[]} [terms] Terms for the pointers
+   * @param {TermLike} [graph] Graph for the pointers
+   * @param {TermLike[]} [graphs] Graphs for graph pointers
    */
   constructor ({ dataset, factory, ptrs, term, terms, graph, graphs }) {
-    if (term || terms) {
-      terms = terms || term
-    }
+    terms = terms ?? term
 
     if (graph || graphs) {
       graphs = graphs || graph
     }
 
-    if (!ptrs && terms) {
+    if (!ptrs && terms !== undefined && terms !== null) {
       ptrs = toPathArray(terms, { dataset, factory, graph: graphs })
     }
 
@@ -49,8 +54,8 @@ class Grapoi extends PathList {
 
   /**
    * Add quad(s) with the current terms as the object
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the quads
-   * @param {Grapoi|Grapoi[]|Term|Term[]} [subjects] Subjects of the quads
+   * @param {TermLike|TermLike[]} predicates Predicates of the quads
+   * @param {TermLike|TermLike[]} [subjects] Subjects of the quads
    * @param {function} [callback] Function called for each subject as a pointer argument
    * @returns {Grapoi} this
    */
@@ -60,17 +65,15 @@ class Grapoi extends PathList {
       subjects = null
     }
 
-    if (!subjects) {
-      subjects = [this.factory.blankNode()]
-    }
+    subjects = subjects ?? [this.factory.blankNode()]
 
     return super.addIn(this._toTermArray(predicates), this._toTermArray(subjects), callback)
   }
 
   /**
    * Add list(s) with the given items
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the lists
-   * @param {Grapoi|Grapoi[]|Term|Term[]} [items] List items
+   * @param {TermLike|TermLike[]} predicates Predicates of the lists
+   * @param {TermLike|TermLike[]} [items] List items
    * @returns {Grapoi} this
    */
   addList (predicates, items) {
@@ -79,8 +82,8 @@ class Grapoi extends PathList {
 
   /**
    * Add quad(s) with the current terms as the subject
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the quads
-   * @param {Grapoi|Grapoi[]|Term|Term[]} [objects] Objects of the quads
+   * @param {TermLike|TermLike[]} predicates Predicates of the quads
+   * @param {TermLike|TermLike[]} [objects] Objects of the quads
    * @param {function} [callback] Function called for each subject as a pointer argument
    * @returns {Grapoi} this
    */
@@ -90,16 +93,14 @@ class Grapoi extends PathList {
       objects = null
     }
 
-    if (!objects) {
-      objects = [this.factory.blankNode()]
-    }
+    objects = objects ?? [this.factory.blankNode()]
 
     return super.addOut(this._toTermArray(predicates), this._toTermArray(objects), callback)
   }
 
   /**
    * Base all terms with a relative IRI with the given base.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} base Base of the terms
+   * @param {TermLike} base Base of the terms
    * @returns {Constructor} Instance with a single pointer with the term based
    */
   base (base) {
@@ -127,8 +128,8 @@ class Grapoi extends PathList {
 
   /**
    * Delete quad(s) with the current terms as the object.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the quads
-   * @param {Grapoi|Grapoi[]|Term|Term[]} [subjects] Subjects of the quads
+   * @param {TermLike|TermLike[]} predicates Predicates of the quads
+   * @param {TermLike|TermLike[]} [subjects] Subjects of the quads
    * @returns {Grapoi} this
    */
   deleteIn (predicates, subjects) {
@@ -137,7 +138,7 @@ class Grapoi extends PathList {
 
   /**
    * Delete list(s).
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the lists
+   * @param {TermLike|TermLike[]} predicates Predicates of the lists
    * @returns {Grapoi} this
    */
   deleteList (predicates) {
@@ -146,8 +147,8 @@ class Grapoi extends PathList {
 
   /**
    * Delete quad(s) with the current terms as the subject.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the quads
-   * @param {Grapoi|Grapoi[]|Term|Term[]} [objects] Objects of the quads
+   * @param {TermLike|TermLike[]} predicates Predicates of the quads
+   * @param {TermLike|TermLike[]} [objects] Objects of the quads
    * @returns {Constructor} this
    */
   deleteOut (predicates, objects) {
@@ -156,8 +157,8 @@ class Grapoi extends PathList {
 
   /**
    * Filter the pointers based on matching quad(s) with the current terms as the object.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the quads
-   * @param {Grapoi|Grapoi[]|Term|Term[]} [subjects] Subjects of the quads
+   * @param {TermLike|TermLike[]} predicates Predicates of the quads
+   * @param {TermLike|TermLike[]} [subjects] Subjects of the quads
    * @returns {Constructor} Instance that contains only the filtered pointers
    */
   hasIn (predicates, subjects) {
@@ -166,8 +167,8 @@ class Grapoi extends PathList {
 
   /**
    * Filter the pointers based on matching quad(s) with the current terms as the subject.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the quads
-   * @param {Grapoi|Grapoi[]|Term|Term[]} [objects] Objects of the quads
+   * @param {TermLike|TermLike[]} predicates Predicates of the quads
+   * @param {TermLike|TermLike[]} [objects] Objects of the quads
    * @returns {Constructor} Instance that contains only the filtered pointers
    */
   hasOut (predicates, objects) {
@@ -176,8 +177,8 @@ class Grapoi extends PathList {
 
   /**
    * Traverse the graph with the current terms as the object.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the quads
-   * @param {Grapoi|Grapoi[]|Term|Term[]} [subjects] Subjects of the quads
+   * @param {TermLike|TermLike[]} predicates Predicates of the quads
+   * @param {TermLike|TermLike[]} [subjects] Subjects of the quads
    * @returns {Constructor} Instance with pointers of the traversed target terms
    */
   in (predicates, subjects) {
@@ -186,8 +187,8 @@ class Grapoi extends PathList {
 
   /**
    * Traverse the graph with the current terms as the subject.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Predicates of the quads
-   * @param {Grapoi|Grapoi[]|Term|Term[]} [objects] Objects of the quads
+   * @param {TermLike|TermLike[]} predicates Predicates of the quads
+   * @param {TermLike|TermLike[]} [objects] Objects of the quads
    * @returns {Constructor} Instance with pointers of the traversed target terms
    */
   out (predicates, objects) {
@@ -196,7 +197,7 @@ class Grapoi extends PathList {
 
   /**
    * Jump to random terms.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} predicates Terms for the new pointers
+   * @param {TermLike|TermLike[]} [terms] Terms for the new pointers
    * @returns {Constructor} Instance with pointers of the selected terms
    */
   node (terms = null) {
@@ -205,7 +206,7 @@ class Grapoi extends PathList {
 
   /**
    * Rebase all terms of the current pointers with a new base.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} base New base of the terms
+   * @param {TermLike} base New base of the terms
    * @returns {Constructor} Instance with a single pointer with the new base as the term
    */
   rebase (base) {
@@ -224,11 +225,11 @@ class Grapoi extends PathList {
 
   /**
    * Replace all terms of the current pointers with another term.
-   * @param {Grapoi|Grapoi[]|Term|Term[]} replacement Term used as replacement
+   * @param {TermLike} replacement Term used as replacement
    * @returns {Constructor} Instance with a single pointer with the replacement as the term
    */
   replace (replacement) {
-    if (!replacement) {
+    if (replacement === undefined || replacement === null) {
       throw new Error('replacement parameter is required')
     }
 
